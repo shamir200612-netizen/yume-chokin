@@ -1,6 +1,5 @@
 <!DOCTYPE html><html lang="ja"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1"><title>ボイス家計簿</title><style>
-*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,'Hiragino Sans',sans-serif;background:linear-gradient(180deg,#e8f6fd,#fffdf0);color:#223}
+<meta name="viewport" content="width=device-width,initial-scale=1"><title>🛒 声で買い物リスト</title><style>*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,'Hiragino Sans',sans-serif;background:linear-gradient(180deg,#e8f6fd,#fffdf0);color:#223}
 header{position:sticky;top:0;z-index:10;background:rgba(255,255,255,.92);backdrop-filter:blur(8px);border-bottom:4px solid #ffe066;padding:10px 14px;display:flex;justify-content:space-between;align-items:center;gap:8px}
 h1{font-size:clamp(16px,4.6vw,20px);margin:0;white-space:nowrap}.chip{background:#eef7fc;border-radius:999px;padding:5px 10px;font-size:12px;white-space:nowrap}
 main{max-width:480px;margin:auto;padding:12px 12px 92px}.card{background:#fff;border-radius:18px;box-shadow:0 8px 24px rgba(70,150,190,.14);padding:16px;margin:12px 0}
@@ -16,22 +15,35 @@ nav button.on{background:linear-gradient(90deg,#ffe066,#ffd93b)}
 canvas{width:100%;background:#f7fcfe;border-radius:14px}
 .row{display:flex;gap:8px}.row>*{flex:1}.pill{display:inline-block;background:#eef7fc;border-radius:999px;padding:4px 10px;margin:2px;font-size:13px}
 ul{padding-left:18px}video{width:100%;border-radius:14px;background:#000}
-.guide{background:#fff8d6}.seg{display:flex;gap:6px}.seg button{flex:1;background:#eef7fc;box-shadow:none}.seg button.on{background:linear-gradient(90deg,#ffe066,#ffd93b)}
+.guide{background:#fff8d6}.seg{display:flex;gap:6px;flex-wrap:wrap}.seg button{flex:1;background:#eef7fc;box-shadow:none;white-space:nowrap}.seg button.on{background:linear-gradient(90deg,#ffe066,#ffd93b)}
+.item{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid #eef4f8}.item:last-child{border-bottom:0}
+.item .grow{flex:1;min-width:0}.done{text-decoration:line-through;color:#999}
+.check{width:30px;height:30px;flex:0 0 30px;border-radius:50%;padding:0;font-size:16px}
+.chatlog{max-height:46vh;overflow:auto}.bubble{max-width:85%;padding:10px 12px;border-radius:16px;margin:6px 0;line-height:1.5}
+.bubble.ai{background:#eef7fc;border-bottom-left-radius:4px}.bubble.me{background:#fff3b0;margin-left:auto;border-bottom-right-radius:4px}
+.bar{height:12px;background:#eef7fc;border-radius:999px;overflow:hidden}.bar i{display:block;height:100%;background:linear-gradient(90deg,#ffe066,#7fd1f0)}
 </style></head>
-<body data-ls="voiceMoney"><header><h1>ボイス家計簿</h1><span class="chip">音声AI</span></header>
+<body data-ls="shopVoice"><header><h1>🛒 声で買い物リスト</h1><span class="chip">音声AI</span></header>
 <main>
+
 <section class="page on" id="page-home">
- <div class="card guide"><b>ボイス家計簿</b><p>「ジュース150円」みたいに声で言うだけで記録。残高は読み上げもできるよ。</p></div>
- <div class="card"><h2>残高</h2><div class="big" id="bal">¥0</div><p class="muted" id="sum"></p>
- <canvas id="chart" height="140"></canvas>
- <div class="row"><button class="yellow" onclick="voiceAdd()">🎤 声で記録</button><button onclick="speakBal()">🔊 残高を読む</button></div>
- <p class="muted" id="voiceMsg">音声認識は対応ブラウザ（Chrome等）で使えます。</p></div>
- <div class="card"><h2>手入力</h2>
- <div class="seg"><button id="segIn" onclick="setKind('in')">収入</button><button id="segOut" class="on" onclick="setKind('out')">支出</button></div>
- <input id="memo" placeholder="メモ（例：ジュース）"><input id="amt" type="number" inputmode="numeric" placeholder="金額（円）">
- <button class="yellow wide" onclick="addRec()">記録する</button></div>
-</section><section class="page" id="page-sub"><div class="card"><h2>履歴</h2><ul id="hist"></ul>
-<button class="ghost wide" onclick="exportCsv()">CSVを保存</button></div></section>
+ <div class="card guide"><b>声で買い物リスト</b><p>「牛乳と卵とパン、牛乳は200円」みたいに言うだけでリスト化。買ったらタップでチェック、合計も自動計算。</p></div>
+ <div class="card"><h2>合計</h2><div class="big" id="total">¥0</div>
+ <p class="muted" id="sumLine"></p>
+ <label>予算（円）<input id="budget" type="number" inputmode="numeric" placeholder="例：2000" onchange="saveBudget()"></label>
+ <div class="bar"><i id="budgetBar" style="width:0%"></i></div><p class="muted" id="budgetMsg"></p>
+ <div class="row"><button class="yellow" onclick="voiceList()">🎤 声で追加</button><button onclick="speakList()">🔊 読み上げ</button></div>
+ <p class="muted" id="voiceMsg">音声認識は対応ブラウザ（Chrome等）で使えます。手入力でもOK。</p></div>
+ <div class="card"><h2>手入力で追加</h2>
+ <input id="itemName" placeholder="品名（例：牛乳）">
+ <div class="row"><input id="itemQty" type="number" inputmode="numeric" placeholder="個数" value="1"><input id="itemPrice" type="number" inputmode="numeric" placeholder="単価（円）"></div>
+ <button class="yellow wide" onclick="addItem()">リストに追加</button></div>
+</section>
+<section class="page" id="page-sub"><div class="card"><h2>買い物リスト</h2><div id="list"></div>
+ <div class="row"><button class="ghost" onclick="copyList()">コピーして共有</button><button class="ghost" onclick="clearDone()">買った分を消す</button></div>
+ <p class="muted" id="copyMsg"></p></div></section>
+
+
 <section class="page" id="page-account">
  <div class="card guide"><b>アカウント</b><p>記録を残すにはアカウントを作ってね。認証コードがメールに届くよ。</p><p class="muted" id="accountState"></p></div>
  <div class="card"><h2>ログイン・会員登録</h2>
@@ -56,10 +68,11 @@ ul{padding-left:18px}video{width:100%;border-radius:14px;background:#000}
   <img id="filePreview" style="display:none;width:100%;border-radius:14px" alt="プレビュー">
   <p class="muted" id="fileMsg"></p>
  </div>
-</section></main>
+</section>
+</main>
 <nav>
 <button data-page="home" class="on" onclick="showPage('home')">ホーム</button>
-<button data-page="sub" onclick="showPage('sub')">履歴</button>
+<button data-page="sub" onclick="showPage('sub')">リスト</button>
 <button data-page="account" onclick="showPage('account')">アカウント</button>
 <button onclick="location.href='https://shamir200612-netizen.github.io/kansha-portal/'">ポータル</button>
 </nav>
@@ -68,7 +81,8 @@ const $=id=>document.getElementById(id);
 const GAS_URL='https://script.google.com/macros/s/AKfycbxLj77EG5YHf1d--ONsfyz1t_ZEkiFQta4HvF76bQGggmYNqjTXGD7SYGVJylhsjMH7IQ/exec';
 async function gasPost(d){const u=GAS_URL+'?'+new URLSearchParams(d);const r=await fetch(u);return r.json();}
 function showPage(name){document.querySelectorAll('.page').forEach(p=>p.classList.toggle('on',p.id==='page-'+name));
-document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.page===name));window.scrollTo(0,0);}
+document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.page===name));window.scrollTo(0,0);
+if(window.onPage)onPage(name);}
 async function sha256(s){if(crypto&&crypto.subtle){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s));
 return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('');}
 let h=0;for(const c of s)h=(h*31+c.charCodeAt(0))>>>0;return 'fallback-'+h;}
@@ -125,41 +139,65 @@ function handleFile(input){
  const okTypes=['image/png','image/jpeg','image/webp','application/pdf'];
  if(!okTypes.includes(f.type)){$('fileMsg').textContent='画像（PNG/JPEG/WebP）かPDFだけ送れます。';return;}
  if(f.size>2*1024*1024){$('fileMsg').textContent='2MBまでです。';return;}
- const r=new FileReader();r.onload=()=>{localStorage.setItem(LSKEY+'File',r.result);
+ const r=new FileReader();r.onload=()=>{try{localStorage.setItem(LSKEY+'File',r.result);}catch(e){}
  $('fileMsg').textContent='安全に保存しました（外部送信なし・端末内だけ）：'+f.name;
  if(f.type.startsWith('image/')){$('filePreview').src=r.result;$('filePreview').style.display='block';}};
  r.readAsDataURL(f);
 }
 renderAccount();
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 
 
-let kind='out';
-function setKind(k){kind=k;$('segIn').classList.toggle('on',k==='in');$('segOut').classList.toggle('on',k==='out');}
-function recs(){return JSON.parse(localStorage.getItem('voiceMoney')||'[]');}
-function saveRecs(r){localStorage.setItem('voiceMoney',JSON.stringify(r));renderMoney();}
-function addRec(){const a=Number($('amt').value);if(!a||a<=0)return alert('金額を入れてね');
- const r=recs();r.push({kind,amt:a,memo:$('memo').value||(kind==='in'?'収入':'支出'),t:Date.now()});saveRecs(r);$('amt').value='';$('memo').value='';}
-function renderMoney(){const r=recs();let bal=0,inn=0,out=0;const pts=[0];
- r.forEach(x=>{if(x.kind==='in'){bal+=x.amt;inn+=x.amt;}else{bal-=x.amt;out+=x.amt;}pts.push(bal);});
- $('bal').textContent='¥'+bal.toLocaleString();$('sum').textContent='収入 ¥'+inn.toLocaleString()+' ／ 支出 ¥'+out.toLocaleString()+' ／ '+r.length+'件';
- $('hist').innerHTML=r.slice().reverse().map(x=>'<li>'+(x.kind==='in'?'＋':'−')+'¥'+x.amt.toLocaleString()+' '+x.memo+' <span class="muted">'+new Date(x.t).toLocaleDateString()+'</span></li>').join('')||'<li>まだありません</li>';
- const c=$('chart'),x=c.getContext('2d');const W=c.width=c.clientWidth*2,H=c.height=280;x.clearRect(0,0,W,H);
- const mn=Math.min(...pts,0),mx=Math.max(...pts,1);x.strokeStyle='#e3f2fa';
- for(let i=0;i<=4;i++){const y=20+i*60;x.beginPath();x.moveTo(0,y);x.lineTo(W,y);x.stroke();}
- x.beginPath();pts.forEach((p,i)=>{const px=pts.length>1?i/(pts.length-1)*(W-40)+20:W/2;const py=H-20-(p-mn)/(mx-mn)*(H-40);i?x.lineTo(px,py):x.moveTo(px,py);});
- x.strokeStyle=bal>=0?'#e6a817':'#2196c9';x.lineWidth=5;x.stroke();}
-function voiceAdd(){const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+function items(){return JSON.parse(localStorage.getItem('shopList')||'[]');}
+function saveItems(v){localStorage.setItem('shopList',JSON.stringify(v));renderList();}
+function saveBudget(){localStorage.setItem('shopBudget',$('budget').value);renderList();}
+$('budget').value=localStorage.getItem('shopBudget')||'';
+function addItem(){const n=$('itemName').value.trim();if(!n)return alert('品名を入れてね');
+ const v=items();v.push({name:n,qty:Math.max(1,Number($('itemQty').value)||1),price:Number($('itemPrice').value)||0,done:false});
+ saveItems(v);$('itemName').value='';$('itemPrice').value='';$('itemQty').value=1;showPage('sub');}
+function toggleItem(i){const v=items();v[i].done=!v[i].done;saveItems(v);}
+function delItem(i){const v=items();v.splice(i,1);saveItems(v);}
+function clearDone(){saveItems(items().filter(x=>!x.done));}
+function renderList(){const v=items();let total=0,doneTotal=0,left=0;
+ v.forEach(x=>{const s=x.qty*x.price;total+=s;if(x.done)doneTotal+=s;else left++;});
+ $('total').textContent='¥'+total.toLocaleString();
+ $('sumLine').textContent='全'+v.length+'品／残り'+left+'品／買った分 ¥'+doneTotal.toLocaleString()+'／残り ¥'+(total-doneTotal).toLocaleString();
+ const b=Number(localStorage.getItem('shopBudget'))||0;
+ $('budgetBar').style.width=b?Math.min(100,total/b*100)+'%':'0%';
+ $('budgetMsg').textContent=b?(total>b?'予算オーバー ¥'+(total-b).toLocaleString():'予算まであと ¥'+(b-total).toLocaleString()):'予算を入れると残りが分かるよ。';
+ $('budgetMsg').className=total>b&&b?'err':'muted';
+ $('list').innerHTML=v.map((x,i)=>'<div class="item"><button class="check '+(x.done?'yellow':'ghost')+'" onclick="toggleItem('+i+')">'+(x.done?'✓':'')+'</button>'
+ +'<div class="grow '+(x.done?'done':'')+'"><b>'+esc(x.name)+'</b> ×'+x.qty+(x.price?' <span class="muted">¥'+x.price.toLocaleString()+'</span>':'')+'</div>'
+ +'<b>'+(x.price?'¥'+(x.qty*x.price).toLocaleString():'—')+'</b><button class="ghost" onclick="delItem('+i+')">✕</button></div>').join('')
+ ||'<p class="muted">まだ何もないよ。声か手入力で追加してね。</p>';}
+function parseVoice(txt){
+ // 「牛乳と卵、牛乳は200円」「パン3個150円」などを分解
+ const priceMap={};let rest=txt;
+ rest=rest.replace(/([^、。と\s]+?)(?:は|が)?\s*(\d+)\s*円/g,(m,name,p)=>{priceMap[name]=Number(p);return name;});
+ const parts=rest.split(/[、。と\n・,]/).map(s=>s.trim()).filter(Boolean);
+ const out=[];
+ parts.forEach(p=>{
+   let qty=1;const qm=p.match(/(\d+)\s*(個|本|枚|袋|パック)/);
+   if(qm){qty=Number(qm[1]);p=p.replace(qm[0],'').trim();}
+   p=p.replace(/(ください|お願い|買って|ほしい|欲しい)$/,'').trim();
+   if(p)out.push({name:p,qty,price:priceMap[p]||0,done:false});
+ });
+ return out;
+}
+function voiceList(){const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
  if(!SR){$('voiceMsg').textContent='このブラウザは音声認識に未対応です。Chromeで開いてみてね。';return;}
- const rec=new SR();rec.lang='ja-JP';$('voiceMsg').textContent='聞いてるよ…「ジュース150円」みたいに言ってね';
- rec.onresult=e=>{const txt=e.results[0][0].transcript;$('voiceMsg').textContent='聞き取り：'+txt;
-  const m=txt.replace(/,/g,'').match(/(\d+)\s*円?/);if(!m){$('voiceMsg').textContent='金額が聞き取れなかった。もう一回どうぞ。';return;}
-  const isIn=/もら|収入|お小遣い|入った/.test(txt);
-  const r=recs();r.push({kind:isIn?'in':'out',amt:Number(m[1]),memo:txt,t:Date.now()});saveRecs(r);
-  $('voiceMsg').textContent='記録したよ：'+txt;};
+ const rec=new SR();rec.lang='ja-JP';$('voiceMsg').textContent='聞いてるよ…「牛乳と卵とパン」みたいに言ってね';
+ rec.onresult=e=>{const txt=e.results[0][0].transcript;const add=parseVoice(txt);
+  if(!add.length){$('voiceMsg').textContent='聞き取れたけど品名にできなかった：'+txt;return;}
+  saveItems(items().concat(add));
+  $('voiceMsg').textContent=add.length+'品追加したよ：'+add.map(x=>x.name).join('、');showPage('sub');};
  rec.onerror=()=>{$('voiceMsg').textContent='聞き取れなかった。マイク許可を確認してね。';};rec.start();}
-function speakBal(){const u=new SpeechSynthesisUtterance('現在の残高は'+$('bal').textContent.replace('¥','')+'円です');u.lang='ja-JP';speechSynthesis.speak(u);}
-function exportCsv(){const csv='日時,種別,金額,メモ\n'+recs().map(x=>[new Date(x.t).toISOString(),x.kind,x.amt,'"'+x.memo.replace(/"/g,'""')+'"'].join(',')).join('\n');
- const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+csv],{type:'text/csv'}));a.download='voice-money.csv';a.click();}
-renderMoney();
+function speakList(){const left=items().filter(x=>!x.done);
+ const t=left.length?'買うものは、'+left.map(x=>x.name+(x.qty>1?x.qty+'個':'')).join('、')+'です。合計'+$('total').textContent.replace('¥','')+'円です。':'リストは空っぽです。';
+ const u=new SpeechSynthesisUtterance(t);u.lang='ja-JP';speechSynthesis.speak(u);}
+async function copyList(){const txt=items().map(x=>(x.done?'✓ ':'・')+x.name+' ×'+x.qty+(x.price?' ¥'+(x.qty*x.price):'')).join('\n')+'\n合計 '+$('total').textContent;
+ try{await navigator.clipboard.writeText(txt);$('copyMsg').textContent='コピーしたよ。LINEとかに貼れるよ。';}
+ catch(e){$('copyMsg').textContent='コピーできなかった。';}}
+renderList();
 
 </script></body></html>
