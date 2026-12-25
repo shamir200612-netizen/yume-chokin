@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ゆめ貯金</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:-apple-system,"Hiragino Sans","Noto Sans JP",sans-serif;background:linear-gradient(180deg,#eaf6fd,#fffdf2);color:#333}
+.wrap{max-width:480px;margin:auto;padding:16px 16px 96px}
+header{display:flex;justify-content:space-between;align-items:center;padding:8px 2px}
+.logo{font-size:20px;font-weight:800;white-space:nowrap}.logo span{color:#f2b705}
+.chip{background:#fff;border-radius:999px;padding:7px 12px;font-weight:700;box-shadow:0 3px 10px rgba(70,150,190,.15);font-size:14px;white-space:nowrap}
+.card{background:#fff;border-radius:20px;padding:20px;margin:14px 0;box-shadow:0 8px 24px rgba(70,150,190,.14)}
+.guide{background:#fff8d6}
+h2{margin:0 0 12px;color:#1479a8;font-size:18px}
+.page{display:none}.page.on{display:block;animation:fade .25s}
+@keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1}}
+input,select{width:100%;padding:13px;font-size:16px;border:1px solid #cfe8f5;border-radius:12px;background:#f7fcfe;margin:4px 0 12px}
+label{font-size:14px;font-weight:600}
+button{border:0;border-radius:999px;padding:13px 18px;font-size:16px;font-weight:700;cursor:pointer;background:#7fd1f0;box-shadow:0 3px 10px rgba(70,150,190,.18);transition:.15s}
+button:active{transform:scale(.98)}
+.btn-y{background:linear-gradient(90deg,#ffe066,#ffd93b);width:100%}
+.btn-g{background:#eef7fc;box-shadow:none}
+.big{font-size:34px;font-weight:800}
+.bar{height:16px;background:#eef7fc;border-radius:999px;overflow:hidden;margin:10px 0}
+.bar i{display:block;height:100%;background:linear-gradient(90deg,#7fd1f0,#ffd93b);border-radius:999px;transition:width .5s}
+.goal{border:1px solid #e3f2fa;border-radius:16px;padding:14px;margin:10px 0}
+.goal b{font-size:17px}.muted{color:#777;font-size:14px}
+.quick{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:8px 0}
+.quick button{padding:10px 2px;font-size:14px;background:#eef7fc;box-shadow:none}
+ul{list-style:none;padding:0;margin:0}li{padding:11px 2px;border-bottom:1px solid #eef7fc;display:flex;justify-content:space-between;gap:8px;font-size:15px}
+.plus{color:#1a9e54;font-weight:700}.minus{color:#e05252;font-weight:700}
+nav{position:fixed;left:0;right:0;bottom:0;background:rgba(255,255,255,.95);backdrop-filter:blur(8px);box-shadow:0 -4px 18px rgba(70,150,190,.15)}
+nav .in{max-width:480px;margin:auto;display:grid;grid-template-columns:repeat(4,1fr);gap:4px;padding:8px}
+nav button{background:transparent;box-shadow:none;font-size:13px;padding:10px 2px;white-space:nowrap;border-radius:999px}
+nav button.on{background:linear-gradient(90deg,#ffe066,#ffd93b)}
+.empty{color:#999;text-align:center;padding:16px}
+</style></head><body>
+<div class="wrap">
+<header><div class="logo">ゆめ<span>貯金</span></div><div class="chip" id="totalChip">合計 ¥0</div></header>
+
+<section class="page on" id="pg-home">
+<div class="card guide"><b>はじめに</b><p id="guide">欲しいものを決めて、目標を作ってみよう。貯めるたびにバーが伸びるよ。</p></div>
+<div class="card"><h2>貯金の合計</h2><div class="big" id="total">¥0</div>
+<p class="muted" id="summary">目標はまだありません</p></div>
+<div class="card"><h2>目標一覧</h2><div id="goals"></div></div>
+</section>
+
+<section class="page" id="pg-add">
+<div class="card"><h2>新しい目標を作る</h2>
+<label>欲しいもの</label><input id="gName" placeholder="例：新しいグローブ">
+<label>目標金額（円）</label><input id="gAmt" type="number" inputmode="numeric" placeholder="例：8000">
+<label>いつまでに</label><input id="gDate" type="date">
+<button class="btn-y" onclick="addGoal()">目標を作る</button></div>
+<div class="card"><h2>貯金する／使う</h2>
+<label>どの目標</label><select id="sGoal"></select>
+<label>金額（円）</label><input id="sAmt" type="number" inputmode="numeric" placeholder="例：500">
+<div class="quick">
+<button onclick="quick(100)">+100</button><button onclick="quick(500)">+500</button>
+<button onclick="quick(1000)">+1000</button><button onclick="quick(-100)">-100</button></div>
+<label>メモ</label><input id="sMemo" placeholder="例：お小遣い">
+<button class="btn-y" onclick="addSave()">記録する</button></div>
+</section>
+
+<section class="page" id="pg-hist">
+<div class="card"><h2>記録</h2><ul id="hist"></ul></div>
+<div class="card"><button class="btn-g" onclick="exportCsv()">CSVで書き出す</button>
+<button class="btn-g" onclick="resetAll()">全部リセット</button></div>
+</section>
+<section class="page" id="pg-account">
+<div class="card"><h2>アカウント</h2>
+<div id="acctView"></div>
+<div id="acctForm">
+<label>ニックネーム</label><input id="aName" autocomplete="nickname">
+<label>メールアドレス</label><input id="aMail" type="email" autocomplete="email">
+<label>パスワード</label><input id="aPass" type="password" autocomplete="new-password">
+<p class="muted">パスワードはそのまま保存しません。ハッシュ化して端末内にだけ保存します。</p>
+<button class="btn-y" style="width:100%" onclick="createAccount()">アカウントを作る</button>
+<button class="btn-g" style="width:100%;margin-top:8px" onclick="loginAccount()">ログイン</button>
+</div>
+<div id="codeArea" style="display:none;margin-top:14px">
+<p id="codeMsg" class="muted"></p>
+<label>6桁の認証コード</label><input id="aCode" maxlength="6" inputmode="numeric">
+<p class="muted" id="codeTimer"></p>
+<button class="btn-y" style="width:100%" onclick="verifyCode()">認証する</button>
+<button class="btn-g" style="width:100%;margin-top:8px" onclick="sendCode()">コードを再送信</button>
+</div>
+<p class="muted" id="acctMsg"></p></div>
+<div class="card"><h2>ファイル送信</h2>
+<p class="muted">画像（PNG/JPEG/WebP）かPDF、2MBまで。外部には送らず、この端末の中だけで安全に扱います。</p>
+<input id="fileIn" type="file" accept="image/png,image/jpeg,image/webp,application/pdf">
+<div id="filePrev"></div>
+<button class="btn-y" style="width:100%" onclick="sendFile()">送信する（端末内保存）</button>
+<p class="muted" id="fileMsg"></p>
+<ul id="fileList"></ul></div>
+</section>
+</div>
+
+<nav><div class="in">
+<button class="on" data-p="home" onclick="show('home')">ホーム</button>
+<button data-p="add" onclick="show('add')">貯金する</button>
+<button data-p="hist" onclick="show('hist')">記録</button>
+<button data-p="account" onclick="show('account')">アカウント</button>
+</div></nav>
+
+<script>
+const $=id=>document.getElementById(id);
+let db=JSON.parse(localStorage.getItem('yumeChokin')||'{"goals":[],"hist":[]}');
+function save(){localStorage.setItem('yumeChokin',JSON.stringify(db))}
+function yen(n){return '¥'+n.toLocaleString()}
+function show(p){document.querySelectorAll('.page').forEach(e=>e.classList.toggle('on',e.id==='pg-'+p));
+document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.p===p));window.scrollTo(0,0)}
+function addGoal(){const n=$('gName').value.trim(),a=+$('gAmt').value;
+if(!n||!a)return alert('欲しいものと目標金額を入れてね');
+db.goals.push({id:Date.now(),name:n,amt:a,date:$('gDate').value,saved:0});save();render();
+$('guide').textContent='目標「'+n+'」を作ったよ。次は「貯金する」から少しずつ貯めよう。';show('home')}
+function quick(v){$('sAmt').value=(+$('sAmt').value||0)+v}
+function addSave(){const g=db.goals.find(x=>x.id==$('sGoal').value),a=+$('sAmt').value;
+if(!g)return alert('先に目標を作ってね');if(!a)return alert('金額を入れてね');
+g.saved=Math.max(0,g.saved+a);
+db.hist.unshift({d:new Date().toLocaleDateString(),goal:g.name,amt:a,memo:$('sMemo').value.trim()});
+save();render();$('sAmt').value='';$('sMemo').value='';
+if(g.saved>=g.amt)$('guide').textContent='やった！「'+g.name+'」達成！おめでとう！';
+else $('guide').textContent='記録したよ。「'+g.name+'」まであと'+yen(g.amt-g.saved)+'。';
+show('home')}
+function delGoal(id){if(!confirm('この目標を消す？'))return;db.goals=db.goals.filter(g=>g.id!==id);save();render()}
+function render(){
+const total=db.goals.reduce((s,g)=>s+g.saved,0);
+$('total').textContent=yen(total);$('totalChip').textContent='合計 '+yen(total);
+$('summary').textContent=db.goals.length?('目標'+db.goals.length+'個・達成'+db.goals.filter(g=>g.saved>=g.amt).length+'個'):'目標はまだありません';
+$('goals').innerHTML=db.goals.length?db.goals.map(g=>{
+const p=Math.min(100,Math.round(g.saved/g.amt*100));
+let pace='';
+if(g.date&&g.saved<g.amt){const days=Math.max(1,Math.ceil((new Date(g.date)-Date.now())/864e5));
+pace='・1日'+yen(Math.ceil((g.amt-g.saved)/days))+'ペース'}
+return '<div class="goal"><b>'+esc(g.name)+'</b> <span class="muted">'+p+'%</span>'+
+'<div class="bar"><i style="width:'+p+'%"></i></div>'+
+'<span class="muted">'+yen(g.saved)+' / '+yen(g.amt)+(g.date?'・'+g.date+'まで':'')+pace+'</span> '+
+'<button class="btn-g" style="padding:6px 12px;font-size:13px" onclick="delGoal('+g.id+')">削除</button></div>'}).join('')
+:'<p class="empty">まだ目標がありません。「貯金する」から作ろう。</p>';
+$('sGoal').innerHTML=db.goals.map(g=>'<option value="'+g.id+'">'+esc(g.name)+'</option>').join('');
+$('hist').innerHTML=db.hist.length?db.hist.map(h=>'<li><span>'+h.d+' '+esc(h.goal)+(h.memo?'（'+esc(h.memo)+'）':'')+
+'</span><span class="'+(h.amt>=0?'plus':'minus')+'">'+(h.amt>=0?'+':'')+yen(h.amt)+'</span></li>').join('')
+:'<li class="empty">まだ記録がありません</li>';
+}
+function esc(s){return s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function exportCsv(){const csv='\ufeff日付,目標,金額,メモ\n'+db.hist.map(h=>[h.d,h.goal,h.amt,h.memo].join(',')).join('\n');
+const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download='yume-chokin.csv';a.click()}
+function resetAll(){if(!confirm('全部消す？'))return;db={goals:[],hist:[]};save();render()}
+render();
+
+// ===== アカウント・認証コード・ファイル送信 =====
+const GAS_URL=''; // GAS連携時にここへウェブアプリURLを入れる
+const ACCT_KEY='acct_'+location.pathname;
+let codeEnd=0,codeTimerInt=null,pendingFile=null;
+async function hashPw(pw){const buf=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(pw));
+return [...new Uint8Array(buf)].map(b=>b.toString(16).padStart(2,'0')).join('')}
+function acct(){return JSON.parse(localStorage.getItem(ACCT_KEY)||'null')}
+function renderAcct(){const a=acct();
+$('acctView').innerHTML=a?('<p><b>'+esc(a.name)+'</b> さん'+(a.verified?'（認証済み）':'（未認証）')+'</p>'+
+'<button class="btn-g" onclick="logoutAccount()">ログアウト</button>'):'<p class="muted">まだアカウントがありません。作ってみよう。</p>';
+$('acctForm').style.display=a?'none':'block';
+renderFiles();}
+async function createAccount(){const n=$('aName').value.trim(),m=$('aMail').value.trim(),p=$('aPass').value;
+if(!n||!m||!p)return $('acctMsg').textContent='全部入力してね';
+if(p.length<6)return $('acctMsg').textContent='パスワードは6文字以上にしてね';
+localStorage.setItem(ACCT_KEY,JSON.stringify({name:n,mail:m,pwHash:await hashPw(p),verified:false}));
+$('acctMsg').textContent='アカウントを作ったよ。次に認証コードを確認しよう。';renderAcct();sendCode();}
+async function loginAccount(){const a=acct(),m=$('aMail').value.trim(),p=$('aPass').value;
+if(!a)return $('acctMsg').textContent='先にアカウントを作ってね';
+if(a.mail!==m||a.pwHash!==await hashPw(p))return $('acctMsg').textContent='メールアドレスかパスワードが違うよ';
+$('acctMsg').textContent='ログインしたよ。';renderAcct();}
+function logoutAccount(){localStorage.removeItem(ACCT_KEY);renderAcct();
+$('acctMsg').textContent='ログアウトしたよ。';}
+async function sendCode(){const a=acct();if(!a)return;
+$('codeArea').style.display='block';codeEnd=Date.now()+300000;
+clearInterval(codeTimerInt);
+const tick=()=>{const s=Math.max(0,Math.ceil((codeEnd-Date.now())/1000));
+$('codeTimer').textContent=s>0?('残り有効時間 '+Math.floor(s/60)+'分'+(s%60)+'秒'):'有効期限が切れたよ。再送信してね';
+if(s<=0)clearInterval(codeTimerInt)};tick();codeTimerInt=setInterval(tick,500);
+if(!GAS_URL){$('codeMsg').textContent='認証コードのメール送信はまだ連携準備中です。連携が終わるまでコードは届きません。';return}
+try{await fetch(GAS_URL,{method:'POST',body:JSON.stringify({action:'sendCode',email:a.mail,purpose:'register'})});
+$('codeMsg').textContent='認証コードをメールに送信しました。';}
+catch(e){$('codeMsg').textContent='送信に失敗しました。再送信してね。'}}
+async function verifyCode(){const a=acct();if(!a)return;
+if(Date.now()>codeEnd)return $('acctMsg').textContent='コードの有効期限が切れたよ。再送信してね';
+if(!GAS_URL)return $('acctMsg').textContent='メール連携がまだなので認証できません。連携後に使えるようになります。';
+try{const r=await (await fetch(GAS_URL,{method:'POST',body:JSON.stringify({action:'verifyCode',email:a.mail,code:$('aCode').value.trim()})})).json();
+if(r.ok){a.verified=true;localStorage.setItem(ACCT_KEY,JSON.stringify(a));
+$('codeArea').style.display='none';$('acctMsg').textContent='認証が完了したよ！';renderAcct();}
+else $('acctMsg').textContent=r.message||'コードが違うよ';}
+catch(e){$('acctMsg').textContent='認証に失敗しました。'}}
+$('fileIn').addEventListener('change',e=>{const f=e.target.files[0];pendingFile=null;$('filePrev').innerHTML='';
+if(!f)return;
+const okTypes=['image/png','image/jpeg','image/webp','application/pdf'];
+if(!okTypes.includes(f.type)){$('fileMsg').textContent='この種類のファイルは送れないよ（画像かPDFだけ）';e.target.value='';return}
+if(f.size>2*1024*1024){$('fileMsg').textContent='2MBより大きいファイルは送れないよ';e.target.value='';return}
+pendingFile=f;$('fileMsg').textContent=f.name+'（'+Math.round(f.size/1024)+'KB）';
+if(f.type.startsWith('image/')){const img=document.createElement('img');
+img.src=URL.createObjectURL(f);img.style.cssText='max-width:100%;border-radius:12px;margin:8px 0';$('filePrev').appendChild(img)}});
+function sendFile(){if(!pendingFile)return $('fileMsg').textContent='先にファイルを選んでね';
+const files=JSON.parse(localStorage.getItem(ACCT_KEY+'_files')||'[]');
+files.unshift({name:pendingFile.name,size:pendingFile.size,type:pendingFile.type,d:new Date().toLocaleString()});
+localStorage.setItem(ACCT_KEY+'_files',JSON.stringify(files.slice(0,20)));
+$('fileMsg').textContent='送信（端末内保存）が完了したよ。外部には送っていないよ。';
+pendingFile=null;$('fileIn').value='';$('filePrev').innerHTML='';renderFiles();}
+function renderFiles(){const files=JSON.parse(localStorage.getItem(ACCT_KEY+'_files')||'[]');
+$('fileList').innerHTML=files.map(f=>'<li><span>'+esc(f.name)+'</span><span class="muted">'+Math.round(f.size/1024)+'KB</span></li>').join('')}
+renderAcct();
+</script></body></html>
