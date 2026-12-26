@@ -22,6 +22,7 @@ ul{padding-left:18px}video{width:100%;border-radius:14px;background:#000}
 .chatlog{max-height:46vh;overflow:auto}.bubble{max-width:85%;padding:10px 12px;border-radius:16px;margin:6px 0;line-height:1.5}
 .bubble.ai{background:#eef7fc;border-bottom-left-radius:4px}.bubble.me{background:#fff3b0;margin-left:auto;border-bottom-right-radius:4px}
 .bar{height:12px;background:#eef7fc;border-radius:999px;overflow:hidden}.bar i{display:block;height:100%;background:linear-gradient(90deg,#ffe066,#7fd1f0)}
+nav button[data-nav="account"],nav button[data-page="account"]{font-size:10px;line-height:1.25;padding-left:0;padding-right:0}
 </style></head>
 <body data-ls="shopVoice"><header><h1>🛒 声で買い物リスト</h1><span class="chip">音声AI</span></header>
 <main>
@@ -45,7 +46,7 @@ ul{padding-left:18px}video{width:100%;border-radius:14px;background:#000}
 
 
 <section class="page" id="page-account">
- <div class="card guide"><b>アカウント</b><p>記録を残すにはアカウントを作ってね。認証コードがメールに届くよ。</p><p class="muted" id="accountState"></p></div>
+ <div class="card guide"><b>オールポートアカウント</b><p>オールポートアカウントは全サイト共通だよ。サイトごとに別々に作る必要はないよ。記録を残すにはオールポートアカウントを作ってね。認証コードがメールに届くよ。</p><p class="muted" id="accountState"></p></div>
  <div class="card"><h2>ログイン・会員登録</h2>
   <div class="seg"><button id="segRegister" class="on" onclick="tab('register')">会員登録</button><button id="segLogin" onclick="tab('login')">ログイン</button></div>
   <label>ニックネーム<input id="aname" autocomplete="nickname"></label>
@@ -73,7 +74,7 @@ ul{padding-left:18px}video{width:100%;border-radius:14px;background:#000}
 <nav>
 <button data-page="home" class="on" onclick="showPage('home')">ホーム</button>
 <button data-page="sub" onclick="showPage('sub')">リスト</button>
-<button data-page="account" onclick="showPage('account')">アカウント</button>
+<button data-page="account" onclick="showPage('account')">オールポート<br>アカウント</button>
 <button onclick="location.href='https://shamir200612-netizen.github.io/kansha-portal/'">ポータル</button>
 </nav>
 <script>
@@ -123,7 +124,7 @@ async function verify(){
 async function login(){
  const m=$('amail').value.trim(),pw=$('apass').value;
  const x=users().find(x=>x.mail===m);
- if(!x)return authMsg('アカウントが見つかりません。先に会員登録してください。','err');
+ if(!x)return authMsg('オールポートアカウントが見つかりません。先に会員登録してください。','err');
  if(!x.verified){pendingEmail=m;authMsg('本登録が終わっていません。認証コードを入力してください。','err');return sendCode();}
  if(x.hash!==await sha256(pw))return authMsg('パスワードが違います。','err');
  localStorage.setItem(LSKEY+'Login',m);renderAccount();authMsg('ログインしました。こんにちは、'+x.name+'さん。','ok');showPage('home');
@@ -131,7 +132,7 @@ async function login(){
 function logout(){localStorage.removeItem(LSKEY+'Login');renderAccount();authMsg('ログアウトしました。');}
 function renderAccount(){
  const m=localStorage.getItem(LSKEY+'Login');const x=m?users().find(x=>x.mail===m):null;
- $('accountState').textContent=x?('ログイン中：'+x.name+'（'+x.mail+'）'):'未ログインです。アカウントを作ると記録と紐づきます。';
+ $('accountState').textContent=x?('ログイン中：'+x.name+'（'+x.mail+'）'):'未ログインです。オールポートアカウントを作ると記録と紐づきます。';
  $('logoutBtn').style.display=x?'block':'none';
 }
 function handleFile(input){
